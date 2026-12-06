@@ -8,6 +8,8 @@ import { saveTimeOff, timeOffDates } from './lib/timeOff';
 import { formatDate } from './lib/dates';
 import { smsReminderHref } from './lib/reminders';
 import { fallbackServices, hasBackend, money, Service, supabase } from './lib/api';
+import { Holly, Lights, SantaHat, Snow, SnowDrift, Tree, XMAS } from './christmas';
+import './christmas.css';
 
 type Screen = 'home' | 'booking' | 'owner';
 type Hours = Record<string, { open: string | null; close: string | null }>;
@@ -130,11 +132,14 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const xmas = XMAS && screen !== 'owner';
+  useEffect(() => { document.body.classList.toggle('xmas', xmas); }, [xmas]);
+
   const go = (where: Screen) => { location.hash = where === 'home' ? '' : where; setScreen(where); setMenuOpen(false); };
   return <>
     <header className="topbar">
       <a className="brand" href="#home" onClick={() => go('home')} aria-label="Tyler the Barber home">
-        <span className="brand-crown"><Crown size={28} strokeWidth={1.3} /></span>
+        <span className="brand-crown"><Crown size={28} strokeWidth={1.3} />{xmas && <SantaHat />}</span>
         <span className="brand-script">Tyler the Barber</span>
         <span className="brand-sub">BARBERING</span>
       </a>
@@ -148,7 +153,9 @@ export default function App() {
         <a href="#contact" onClick={() => { go('home'); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }); }}>Contact</a>
       </nav>
       <button className="button button-gold header-book" onClick={() => go('booking')}><CalendarDays size={17} /> Book appointment</button>
+      {xmas && <Lights />}
     </header>
+    {xmas && <Snow />}
 
     {screen === 'home' && <Home services={services} reviews={reviews} onBook={() => go('booking')} />}
     {screen === 'booking' && <BookingPage services={services} onBack={() => go('home')} />}
@@ -161,13 +168,15 @@ function Home({ services, reviews, onBook }: { services: Service[]; reviews: any
     <section className="hero">
       <div className="hero-photo" />
       <div className="hero-content">
-        <p className="eyebrow">Precision cuts · Personal service</p>
+        <p className="eyebrow">{XMAS ? 'Christmas cuts · Book early' : 'Precision cuts · Personal service'}</p>
         <h1>LOOK SHARP.<br /><em>FEEL GREAT.</em></h1>
-        <p className="hero-copy">Fresh cuts. Clean fades. A proper barber experience.</p>
+        <p className="hero-copy">{XMAS ? 'Look your best for the big day. Christmas slots go fast, so get booked in.' : 'Fresh cuts. Clean fades. A proper barber experience.'}</p>
         <button className="button button-gold hero-button" onClick={onBook}>Book your appointment <ChevronRight size={21} /></button>
         <div className="hero-tags"><span>Haircuts</span><b>·</b><span>Fades</span><b>·</b><span>Beard trims</span><b>·</b><span>Kids cuts</span></div>
       </div>
-      <div className="hero-emblem"><Crown size={68} strokeWidth={1.2} /></div>
+      <div className="hero-emblem"><Crown size={68} strokeWidth={1.2} />{XMAS && <SantaHat className="xmas-hat-big" />}</div>
+      {XMAS && <Tree />}
+      {XMAS && <SnowDrift />}
       <a className="scroll-hint" href="#services" aria-label="Scroll to services"><ArrowDown size={18} /></a>
     </section>
 
@@ -207,11 +216,12 @@ function Home({ services, reviews, onBook }: { services: Service[]; reviews: any
 
     <section className="appointment-banner">
       <div className="banner-crown"><Crown size={62} strokeWidth={1.25} /></div>
-      <div className="banner-copy"><h2>BOOK YOUR APPOINTMENT <em>TODAY</em></h2><p>Step up your style.</p></div>
+      <div className="banner-copy">{XMAS ? <><h2>BOOK YOUR <em>CHRISTMAS</em> CUT</h2><p>Get sharp for the festive season.</p></> : <><h2>BOOK YOUR APPOINTMENT <em>TODAY</em></h2><p>Step up your style.</p></>}</div>
       <button className="button button-gold" onClick={onBook}><CalendarDays size={17} /> Book now</button>
     </section>
 
     <footer id="contact" className="footer">
+      {XMAS && <SnowDrift />}
       <div className="footer-social"><a href="https://www.instagram.com/tylerthebarber26/" target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={21} /></a><a href="https://www.tiktok.com/@tyfades" target="_blank" rel="noreferrer" aria-label="TikTok">♪</a></div>
       <p>Tyler the Barber · Fresh cuts. Sharp style.<br /><a href={shopMapUrl} target="_blank" rel="noreferrer">{shopAddress}</a><br />Open Thursday, Friday and Saturday</p>
       <div className="footer-links"><a href="https://www.instagram.com/tylerthebarber26/" target="_blank" rel="noreferrer">Instagram</a><a href="https://www.tiktok.com/@tyfades" target="_blank" rel="noreferrer">TikTok</a><a href="#owner">Owner login</a></div>
@@ -232,7 +242,7 @@ function ReviewForm() {
   return <details className="leave-review"><summary>Leave a review</summary><form onSubmit={submit} className="review-form"><label className="field-label">Your name<input required value={name} onChange={e => setName(e.target.value)} placeholder="First name" /></label><label className="field-label">Your rating<select value={rating} onChange={e => setRating(Number(e.target.value))}>{[5,4,3,2,1].map(n => <option key={n} value={n}>{n} star{n === 1 ? '' : 's'}</option>)}</select></label><label className="field-label">Your review<textarea required minLength={8} maxLength={800} rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder="How was your visit?" /></label><button className="button button-outline">Send review <ArrowRight size={15} /></button>{message && <p className="review-message">{message}</p>}</form></details>;
 }
 
-function SectionTitle({ children }: { children: string }) { return <div className="section-title"><span /><h2>{children}</h2><span /></div>; }
+function SectionTitle({ children }: { children: string }) { return <div className="section-title"><span /><h2>{XMAS && <Holly />}{children}</h2><span /></div>; }
 
 function BookingPage({ services, onBack }: { services: Service[]; onBack: () => void }) {
   const [serviceId, setServiceId] = useState(services[0]?.id || '');

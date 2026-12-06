@@ -1,0 +1,60 @@
+/* Christmas theme. Everything here only applies while body has the .xmas class. */
+
+.xmas-snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+.xmas-snow-toggle {
+  position: fixed; left: 16px; bottom: 16px; z-index: 31;
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 30px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(8, 9, 11, .82); color: #f4f3f1;
+  font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.xmas-snow-toggle span { color: #9fd3ff; font-size: 14px; }
+.xmas-snow-toggle:hover { border-color: var(--gold); }
+
+/* fairy lights under the header */
+body.xmas .topbar { overflow: visible; }
+.xmas-lights { position: absolute; left: 0; right: 0; top: 100%; height: 26px; pointer-events: none; overflow: hidden; }
+.xmas-wire { position: absolute; inset: 0 0 auto; width: 100%; height: 12px; }
+.xmas-bulbs { position: absolute; inset: 0; display: flex; justify-content: space-around; }
+.xmas-bulbs i {
+  width: 8px; height: 12px; margin-top: calc(3px + (var(--i) * 1px)); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--c); box-shadow: 0 0 10px 2px var(--c); animation: xmas-twinkle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.48s);
+}
+.xmas-bulbs i:nth-child(n+17) { display: none; }
+@media (min-width: 900px) { .xmas-bulbs i:nth-child(n+17) { display: block; } }
+@keyframes xmas-twinkle { 50% { opacity: .35; box-shadow: 0 0 2px 0 var(--c); } }
+
+/* santa hats */
+.brand-crown { position: relative; }
+.xmas-hat { position: absolute; width: 30px; left: 50%; top: -12px; transform: translateX(-42%) rotate(-12deg); pointer-events: none; }
+.hero-emblem { position: absolute; }
+.xmas-hat-big { width: 66px; top: -24px; transform: translateX(-44%) rotate(-12deg); }
+
+/* hero tree and snow */
+.xmas-tree {
+  position: absolute; right: clamp(20px, 13vw, 220px); bottom: 10px; width: clamp(110px, 13vw, 190px); z-index: 0;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .55)); pointer-events: none;
+}
+.xmas-star { transform-origin: 60px 16px; animation: xmas-star 3s ease-in-out infinite; filter: drop-shadow(0 0 6px #f2c160); }
+@keyframes xmas-star { 50% { opacity: .7; transform: scale(.9); } }
+.xmas-bauble { animation: xmas-twinkle 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.4s); }
+.xmas-drift { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 28px; pointer-events: none; z-index: 1; opacity: .92; }
+@media (max-width: 760px) { .xmas-tree { display: none; } }
+
+/* holly next to section titles */
+.xmas-holly { width: 30px; height: 18px; margin-right: 10px; vertical-align: -2px; }
+
+/* candy cane stripes on the booking banner */
+body.xmas .appointment-banner:before, body.xmas .appointment-banner:after {
+  background: repeating-linear-gradient(135deg, #f7f7f5 0 14px, #d62f35 14px 28px);
+}
+body.xmas .appointment-banner { background: radial-gradient(ellipse at 50% 0%, rgba(214, 47, 53, .22), transparent 70%), linear-gradient(90deg, #101113, #171719 45%, #101113); }
+
+/* footer snow */
+body.xmas .footer { position: relative; padding-top: 44px; }
+body.xmas .footer .xmas-drift { top: -1px; bottom: auto; transform: scaleY(-1); height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulbs i, .xmas-star, .xmas-bauble { animation: none; }
+}
