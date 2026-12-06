@@ -8,6 +8,7 @@ import { saveTimeOff, timeOffDates } from './lib/timeOff';
 import { formatDate } from './lib/dates';
 import { smsReminderHref } from './lib/reminders';
 import { fallbackServices, hasBackend, money, Service, supabase } from './lib/api';
+import { hoursFor, specialDayNote, specialDays, upcomingSpecialDays } from './lib/holidays';
 import { Holly, Lights, SantaHat, Snow, SnowDrift, Tree, XMAS } from './christmas';
 import './christmas.css';
 
@@ -214,6 +215,7 @@ function Home({ services, reviews, onBook }: { services: Service[]; reviews: any
     <ReviewForm />
     </section>
 
+    <HolidayHours hours={initialHours} home />
     <section className="appointment-banner">
       <div className="banner-crown"><Crown size={62} strokeWidth={1.25} /></div>
       <div className="banner-copy">{XMAS ? <><h2>BOOK YOUR <em>CHRISTMAS</em> CUT</h2><p>Get sharp for the festive season.</p></> : <><h2>BOOK YOUR APPOINTMENT <em>TODAY</em></h2><p>Step up your style.</p></>}</div>
@@ -240,6 +242,21 @@ function ReviewForm() {
     if (!error) { setName(''); setBody(''); setRating(5); }
   }
   return <details className="leave-review"><summary>Leave a review</summary><form onSubmit={submit} className="review-form"><label className="field-label">Your name<input required value={name} onChange={e => setName(e.target.value)} placeholder="First name" /></label><label className="field-label">Your rating<select value={rating} onChange={e => setRating(Number(e.target.value))}>{[5,4,3,2,1].map(n => <option key={n} value={n}>{n} star{n === 1 ? '' : 's'}</option>)}</select></label><label className="field-label">Your review<textarea required minLength={8} maxLength={800} rows={3} value={body} onChange={e => setBody(e.target.value)} placeholder="How was your visit?" /></label><button className="button button-outline">Send review <ArrowRight size={15} /></button>{message && <p className="review-message">{message}</p>}</form></details>;
+}
+
+function HolidayHours({ hours, home = false }: { hours: Hours; home?: boolean }) {
+  const days = upcomingSpecialDays(localToday());
+  if (!days.length) return null;
+  return <section className={home ? 'holiday-hours holiday-hours-home section-dark' : 'holiday-hours'} aria-labelledby="holiday-hours-title">
+    <div className="holiday-hours-in">
+      <p className="eyebrow">Plan ahead</p>
+      <h2 id="holiday-hours-title">Christmas &amp; New Year <em>hours</em></h2>
+      <ul>{days.map(d => {
+        const normal = hours[String(new Date(`${d.date}T12:00:00`).getDay())];
+        return <li key={d.date} className={d.closed ? 'is-closed' : ''}><span><strong>{d.label}</strong><small>{formatDate(d.date)}</small></span><b>{specialDayNote(d, normal?.open)}</b></li>;
+      })}</ul>
+    </div>
+  </section>;
 }
 
 function SectionTitle({ children }: { children: string }) { return <div className="section-title"><span /><h2>{XMAS && <Holly />}{children}</h2><span /></div>; }
@@ -289,7 +306,7 @@ function BookingPage({ services, onBack }: { services: Service[]; onBack: () => 
   const available = useMemo(() => {
     if (!service || availabilityLoading || availabilityError) return [];
     const day = new Date(`${date}T12:00:00`).getDay();
-    const hoursToday = hours[String(day)];
+    const hoursToday = hoursFor(date, hours[String(day)]);
     if (!hoursToday?.open || !hoursToday.close) return [];
     const startLimit = Number(hoursToday.open.slice(0, 2)) * 60 + Number(hoursToday.open.slice(3));
     const closeLimit = Number(hoursToday.close.slice(0, 2)) * 60 + Number(hoursToday.close.slice(3));
@@ -303,7 +320,8 @@ function BookingPage({ services, onBack }: { services: Service[]; onBack: () => 
     }
     return out;
   }, [date, hours, busy, service, availabilityLoading, availabilityError]);
-  const selectedDayOpen = Boolean(hours[String(new Date(`${date}T12:00:00`).getDay())]?.open);
+  const selectedDayOpen = Boolean(hoursFor(date, hours[String(new Date(`${date}T12:00:00`).getDay())])?.open);
+  const specialToday = specialDays[date];
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setMessage('');
@@ -325,10 +343,12 @@ function BookingPage({ services, onBack }: { services: Service[]; onBack: () => 
 
   return <main className="subpage booking-page"><div className="subpage-head"><button className="back-link" onClick={onBack}><ChevronLeft size={18} /> Back to home</button><p className="eyebrow">Your next fresh cut</p><h1>Book an <em>appointment.</em></h1><p>Pick a service and time. Open Thursday, Friday and Saturday only.</p></div>
     <div className="booking-info"><a className="booking-info-card" href={shopMapUrl} target="_blank" rel="noreferrer"><MapPin size={22} /><span><strong>Appointment address</strong><small>{shopAddress}</small><small>Tap for map directions</small></span><ArrowRight size={16} /></a><div className="booking-info-card"><Clock3 size={22} /><span><strong>Opening days</strong><small>Thursday, Friday and Saturday only</small></span></div></div>
+    <HolidayHours hours={hours} />
+    {specialToday?.close && selectedDayOpen && <p className="holiday-day-note">{specialToday.label}: finishing early at {timeLabel(specialToday.close)}.</p>}
     {!hasBackend ? <div className="setup-notice"><ShieldCheck size={20} /><div><strong>Online booking is being set up.</strong><p>The VPS booking API needs to be connected before appointments can be saved. Contact Tyler to book for now.</p></div></div> : success ? <div className="booking-success"><div className="success-icon"><Check size={30} /></div><p className="eyebrow">You're booked in</p><h2>See you soon, {form.name.split(' ')[0]}.</h2><p>{service?.name} · {formatDate(date)} at {timeLabel(selected)}</p><p>{message || (whatsappConsent ? 'Tyler will send your WhatsApp reminder manually.' : 'Your booking is confirmed.')}</p><button className="button button-gold" onClick={onBack}>Back to home</button></div> : <div className="booking-layout"><form className="booking-form" onSubmit={submit}>
       <label className="field-label">Choose your service<select value={serviceId} onChange={e => setServiceId(e.target.value)}>{services.map(s => <option value={s.id} key={s.id}>{s.name} — {money(s.price)} · {s.duration_minutes} min</option>)}</select></label>
       <label className="field-label">Choose a day<input type="date" min={localToday()} value={date} onChange={e => setDate(e.target.value)} required /></label>
-      <div className="field-label">Available times <div className="slot-grid">{availabilityLoading ? <p className="muted">Loading available times…</p> : availabilityError ? <p className="muted">Available times could not be loaded.</p> : available.length ? available.map(s => <button type="button" className={selected === s.start ? 'slot selected' : 'slot'} onClick={() => setSelected(s.start)} key={s.start}>{s.label}</button>) : <p className="muted">{selectedDayOpen ? 'No free times on this day. Try another date.' : 'Only open Thursday, Friday and Saturday. Please choose one of those days.'}</p>}</div></div>
+      <div className="field-label">Available times <div className="slot-grid">{availabilityLoading ? <p className="muted">Loading available times…</p> : availabilityError ? <p className="muted">Available times could not be loaded.</p> : available.length ? available.map(s => <button type="button" className={selected === s.start ? 'slot selected' : 'slot'} onClick={() => setSelected(s.start)} key={s.start}>{s.label}</button>) : <p className="muted">{specialToday?.closed ? `Closed on ${specialToday.label}. Please choose another day.` : selectedDayOpen ? 'No free times on this day. Try another date.' : 'Only open Thursday, Friday and Saturday. Please choose one of those days.'}</p>}</div></div>
       <div className="form-divider" />
       <label className="field-label">Your name<input required minLength={2} maxLength={100} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Full name" autoComplete="name" /></label>
       <label className="field-label">Mobile number<input required type="tel" minLength={7} maxLength={40} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="07..." autoComplete="tel" /></label>
